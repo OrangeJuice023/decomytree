@@ -162,14 +162,8 @@ export default function Hud({
           className="pointer-events-auto absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-5 px-6 text-center"
           aria-label="Enter Gervi's tree"
         >
-          <span className="font-pixel pixel-float text-sm text-snow sm:text-base">WELCOME TO</span>
-          <span className="pixel-panel font-pixel px-6 py-5 text-xl leading-relaxed text-gold sm:text-3xl">
-            GERVI&apos;S
-            <br />
-            TREE
-          </span>
           <span className="font-body text-2xl text-snow/90">Drag to spin • Tap a ball to read</span>
-          <span className="pixel-btn pixel-blink bg-gold px-5 py-3 font-pixel text-[10px] text-night sm:text-xs">
+          <span className="pixel-btn pixel-float bg-gold px-6 py-4 font-pixel text-xs text-night sm:text-sm">
             DECORATE GERVI&apos;S TREE
           </span>
         </button>
