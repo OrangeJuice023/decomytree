@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# next.js
+.next/
+out/
+build/
+
+# env (never commit secrets; .env.example documents the shape)
+/.env
+/.env*.local
+.vercel
+
+# drizzle
+drizzle/meta/
+
+# misc
+*.log
+.DS_Store
+Thumbs.db
