@@ -9,6 +9,7 @@ import PixelSnow from "@/components/PixelSnow";
 import TreeScene from "@/components/TreeScene";
 import WishModal from "@/components/WishModal";
 import { fanfareUnlock, chimePlace, setSoundEnabled } from "@/lib/sound";
+import { startMusic } from "@/lib/music";
 import type { TreePayload, Wish, WishType } from "@/lib/types";
 
 type Phase = "loading" | "intro" | "main";
@@ -84,6 +85,17 @@ export default function Home() {
       clearInterval(tick);
     };
   }, [fetchTree, bootId]);
+
+  // Music kicks in on the first gesture (browser autoplay rules).
+  useEffect(() => {
+    const kick = () => startMusic();
+    window.addEventListener("pointerdown", kick);
+    window.addEventListener("keydown", kick);
+    return () => {
+      window.removeEventListener("pointerdown", kick);
+      window.removeEventListener("keydown", kick);
+    };
+  }, []);
 
   // Intro auto-advance: the swirl settles into the interactive tree.
   useEffect(() => {
@@ -163,11 +175,11 @@ export default function Home() {
   }, [payload?.decorations.length, showToast]);
 
   const toggleSound = useCallback(() => {
-    setSoundOn((v) => {
-      setSoundEnabled(!v);
-      return !v;
-    });
-  }, []);
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) startMusic();
+  }, [soundOn]);
 
   const cyclePixel = useCallback(() => {
     setPixelSize((s) => (s === 3 ? 4 : s === 4 ? 6 : 3));

@@ -5,23 +5,35 @@ let enabled = true;
 
 export function setSoundEnabled(v: boolean): void {
   enabled = v;
+  if (ctx) {
+    if (v && ctx.state === "suspended") void ctx.resume();
+    else if (!v && ctx.state === "running") void ctx.suspend();
+  }
 }
 export function isSoundEnabled(): boolean {
   return enabled;
 }
 
-function ac(): AudioContext | null {
-  if (typeof window === "undefined" || !enabled) return null;
+/** Shared context for chimes + music so there is exactly one to resume/suspend. */
+export function sharedContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
   try {
     if (!ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       ctx = new AC();
     }
-    if (ctx.state === "suspended") void ctx.resume();
     return ctx;
   } catch {
     return null;
   }
+}
+
+function ac(): AudioContext | null {
+  if (!enabled) return null;
+  const c = sharedContext();
+  if (!c) return null;
+  if (c.state === "suspended") void c.resume();
+  return c;
 }
 
 function blip(freq: number, delay: number, dur = 0.12, type: OscillatorType = "square", gain = 0.05): void {
