@@ -169,7 +169,9 @@ export default function Hud({
             TREE
           </span>
           <span className="font-body text-2xl text-snow/90">Drag to spin • Tap a ball to read</span>
-          <span className="font-pixel pixel-blink text-xs text-mint">TAP TO CONTINUE</span>
+          <span className="pixel-btn pixel-blink bg-gold px-5 py-3 font-pixel text-[10px] text-night sm:text-xs">
+            DECORATE GERVI&apos;S TREE
+          </span>
         </button>
       )}
 

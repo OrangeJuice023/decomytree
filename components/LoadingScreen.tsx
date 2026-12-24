@@ -207,9 +207,6 @@ export default function LoadingScreen({
 
     const mapRows = PH_MAP.map((r) => r.padEnd(MAP_W, " "));
     const mapH = mapRows.length;
-    const cell = 3;
-    const mapWpx = MAP_W * cell;
-    const mapHpx = mapH * cell;
 
     const start = performance.now();
     let last = start;
@@ -244,9 +241,15 @@ export default function LoadingScreen({
       ctx.fillStyle = "#0b1026";
       ctx.fillRect(18, 10, 10, 12);
 
-      // Archipelago, centered.
+      // Archipelago, auto-sized to fit any screen (phone portrait to desktop wide).
+      const cell = Math.max(
+        2,
+        Math.min(Math.floor((BW * 0.94) / MAP_W), Math.round((BH * 0.62) / mapH), 5),
+      );
+      const mapWpx = MAP_W * cell;
+      const mapHpx = mapH * cell;
       const ox = Math.floor((BW - mapWpx) / 2);
-      const oy = Math.floor((BH - mapHpx) / 2) - 6;
+      const oy = Math.max(4, Math.floor(BH * 0.4 - mapHpx / 2));
       for (let r = 0; r < mapH; r++) {
         for (let c = 0; c < MAP_W; c++) {
           const ch = mapRows[r][c];
@@ -269,21 +272,22 @@ export default function LoadingScreen({
         }
       }
 
-      // Island labels.
+      // Island labels (scale with the map).
+      const k = cell / 3;
       ctx.fillStyle = "#7ddf90";
-      ctx.font = "8px 'VT323', monospace";
-      ctx.fillText("LUZON", ox + 24, oy + 18);
-      ctx.fillText("VISAYAS", ox + 40, oy + 66);
-      ctx.fillText("MINDANAO", ox + 30, oy + 108);
+      ctx.font = `${Math.max(7, Math.round(8 * k))}px 'VT323', monospace`;
+      ctx.fillText("LUZON", ox + Math.round(24 * k), oy + Math.round(18 * k));
+      ctx.fillText("VISAYAS", ox + Math.round(40 * k), oy + Math.round(66 * k));
+      ctx.fillText("MINDANAO", ox + Math.round(30 * k), oy + Math.round(108 * k));
       ctx.fillStyle = "#6b7aa8";
-      ctx.fillText("PALAWAN", ox - 8, oy + 66);
+      ctx.fillText("PALAWAN", Math.max(1, ox - Math.round(8 * k)), oy + Math.round(66 * k));
 
       // Parol lantern.
-      drawParol(ctx, BW - 26, 34, t);
+      drawParol(ctx, BW - 24, Math.min(30, BH * 0.25), t);
 
-      // Santa sleigh on a looping sky path.
+      // Santa sleigh on a looping sky path (clamped on screen).
       const sx = BW / 2 + Math.sin(t * 0.55) * (BW / 2 - 24);
-      const sy = BH * 0.3 + Math.sin(t * 1.1 + 1.3) * BH * 0.1 - 24;
+      const sy = Math.min(BH - 40, Math.max(16, BH * 0.3 + Math.sin(t * 1.1 + 1.3) * BH * 0.08));
       const dir = Math.cos(t * 0.55) >= 0 ? 1 : -1;
       for (let i = 0; i < 3; i++) {
         sparks.push({

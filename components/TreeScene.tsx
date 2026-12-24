@@ -51,7 +51,7 @@ function Controls({ spinSpeed }: { spinSpeed: number }) {
   // Frame the whole tree on narrow phone screens.
   useEffect(() => {
     const narrow = size.width / Math.max(1, size.height) < 0.85;
-    camera.position.set(0, narrow ? 4.6 : 3.8, narrow ? 15 : 12);
+    camera.position.set(0, narrow ? 4.8 : 3.8, narrow ? 16 : 12);
   }, [camera, size.width, size.height]);
 
   // Ease the spin speed so the intro swirl settles smoothly.
