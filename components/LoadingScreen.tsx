@@ -174,18 +174,19 @@ export default function LoadingScreen({
     let raf = 0;
     let w = 0;
     let h = 0;
-    const BW = 200;
+    let BW = 200;
     let BH = 320;
     const sparks: Spark[] = [];
+    // Normalized coords (0..1) so any resize stays correct.
     const flakes: Flake[] = Array.from({ length: 70 }, () => ({
-      x: Math.random() * BW,
-      y: Math.random() * 400,
-      v: 6 + Math.random() * 14,
+      x: Math.random(),
+      y: Math.random(),
+      v: 0.015 + Math.random() * 0.045,
       s: Math.random() < 0.3 ? 2 : 1,
     }));
     const stars: Star[] = Array.from({ length: 90 }, () => ({
-      x: Math.random() * BW,
-      y: Math.random() * 400,
+      x: Math.random(),
+      y: Math.random(),
       phase: Math.random() * Math.PI * 2,
       speed: 1 + Math.random() * 3,
     }));
@@ -198,6 +199,7 @@ export default function LoadingScreen({
       canvas.height = Math.floor(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
+      BW = w >= h ? 320 : 200;
       BH = Math.round((BW * h) / Math.max(1, w));
       buf.width = BW;
       buf.height = BH;
@@ -226,30 +228,33 @@ export default function LoadingScreen({
 
       // Twinkling stars.
       for (const s of stars) {
-        const sy = s.y % BH;
         if (Math.sin(t * s.speed + s.phase) > -0.2) {
           ctx.fillStyle = "#eef4ff";
           ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * s.speed + s.phase));
-          ctx.fillRect(s.x % BW, sy, 1, 1);
+          ctx.fillRect(s.x * BW, s.y * BH, 1, 1);
         }
       }
       ctx.globalAlpha = 1;
 
       // Moon.
+      const moon = Math.max(8, Math.round(BW * 0.045));
+      const moonX = Math.round(BW * 0.07);
+      const moonY = Math.round(BH * 0.06);
       ctx.fillStyle = "#eef4ff";
-      ctx.fillRect(14, 12, 12, 12);
+      ctx.fillRect(moonX, moonY, moon, moon);
       ctx.fillStyle = "#0b1026";
-      ctx.fillRect(18, 10, 10, 12);
+      ctx.fillRect(moonX + Math.round(moon * 0.35), moonY - 2, moon, moon);
 
-      // Archipelago, auto-sized to fit any screen (phone portrait to desktop wide).
+      // Archipelago: guaranteed to fit (cell shrinks to 1 on super-wide screens),
+      // anchored near the top so the progress UI owns the bottom.
       const cell = Math.max(
-        2,
-        Math.min(Math.floor((BW * 0.94) / MAP_W), Math.round((BH * 0.62) / mapH), 5),
+        1,
+        Math.min(Math.floor((BW * 0.86) / MAP_W), Math.floor((BH * 0.58) / mapH), 5),
       );
       const mapWpx = MAP_W * cell;
       const mapHpx = mapH * cell;
       const ox = Math.floor((BW - mapWpx) / 2);
-      const oy = Math.max(4, Math.floor(BH * 0.4 - mapHpx / 2));
+      const oy = Math.max(2, Math.floor(BH * 0.1));
       for (let r = 0; r < mapH; r++) {
         for (let c = 0; c < MAP_W; c++) {
           const ch = mapRows[r][c];
@@ -272,22 +277,21 @@ export default function LoadingScreen({
         }
       }
 
-      // Island labels (scale with the map).
-      const k = cell / 3;
+      // Island labels sit over open sea, never on the islands.
+      ctx.font = `${Math.max(6, cell * 2)}px 'VT323', monospace`;
       ctx.fillStyle = "#7ddf90";
-      ctx.font = `${Math.max(7, Math.round(8 * k))}px 'VT323', monospace`;
-      ctx.fillText("LUZON", ox + Math.round(24 * k), oy + Math.round(18 * k));
-      ctx.fillText("VISAYAS", ox + Math.round(40 * k), oy + Math.round(66 * k));
-      ctx.fillText("MINDANAO", ox + Math.round(30 * k), oy + Math.round(108 * k));
+      ctx.fillText("LUZON", ox + 28 * cell, oy + 7 * cell);
+      ctx.fillText("VISAYAS", ox + 30 * cell, oy + 23 * cell);
+      ctx.fillText("MINDANAO", ox + 30 * cell, oy + 34 * cell);
       ctx.fillStyle = "#6b7aa8";
-      ctx.fillText("PALAWAN", Math.max(1, ox - Math.round(8 * k)), oy + Math.round(66 * k));
+      ctx.fillText("PALAWAN", Math.max(1, ox - 9 * cell), oy + 22 * cell);
 
       // Parol lantern.
-      drawParol(ctx, BW - 24, Math.min(30, BH * 0.25), t);
+      drawParol(ctx, BW - 22, Math.min(26, BH * 0.2), t);
 
       // Santa sleigh on a looping sky path (clamped on screen).
-      const sx = BW / 2 + Math.sin(t * 0.55) * (BW / 2 - 24);
-      const sy = Math.min(BH - 40, Math.max(16, BH * 0.3 + Math.sin(t * 1.1 + 1.3) * BH * 0.08));
+      const sx = BW / 2 + Math.sin(t * 0.55) * (BW / 2 - 22);
+      const sy = Math.min(BH * 0.72, Math.max(12, BH * 0.26 + Math.sin(t * 1.1 + 1.3) * BH * 0.1));
       const dir = Math.cos(t * 0.55) >= 0 ? 1 : -1;
       for (let i = 0; i < 3; i++) {
         sparks.push({
@@ -330,13 +334,13 @@ export default function LoadingScreen({
       ctx.fillStyle = "#eef4ff";
       for (const f of flakes) {
         f.y += f.v * dt;
-        f.x += Math.sin(t + f.y * 0.05) * dt * 4;
-        if (f.y > BH) {
-          f.y = -2;
-          f.x = Math.random() * BW;
+        f.x += (Math.sin(t + f.y * 6) * dt * 4) / BW;
+        if (f.y > 1.02) {
+          f.y = -0.02;
+          f.x = Math.random();
         }
         ctx.globalAlpha = 0.7;
-        ctx.fillRect(Math.round(f.x), Math.round(f.y % BH), f.s, f.s);
+        ctx.fillRect(Math.round(f.x * BW), Math.round(f.y * BH), f.s, f.s);
       }
       ctx.globalAlpha = 1;
 
@@ -358,9 +362,9 @@ export default function LoadingScreen({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-night">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden />
-      <div className="relative flex flex-1 flex-col items-center justify-end gap-4 px-6 pb-10 text-center">
-        <p className="font-pixel text-[10px] tracking-widest text-gold">★ ★ ★</p>
-        <h1 className="font-pixel text-lg leading-relaxed text-snow sm:text-2xl">
+      <div className="relative flex flex-1 flex-col items-center justify-end gap-4 px-6 pb-10 text-center landscape:gap-2 landscape:pb-4">
+        <p className="font-pixel text-[10px] tracking-widest text-gold landscape:hidden">★ ★ ★</p>
+        <h1 className="font-pixel text-lg leading-relaxed text-snow sm:text-2xl landscape:text-sm">
           Happy Holidays
           <br />
           from Gervi
@@ -386,7 +390,7 @@ export default function LoadingScreen({
                 {Math.min(100, Math.max(0, Math.floor(progress)))}%
               </span>
             </div>
-            <p className="font-body mt-2 text-xl text-snow/80">
+            <p className="font-body mt-2 text-xl text-snow/80 landscape:hidden">
               Santa is sleighing over the Philippines…
             </p>
           </div>
