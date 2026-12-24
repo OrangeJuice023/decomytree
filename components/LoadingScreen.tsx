@@ -9,49 +9,48 @@ import { useEffect, useRef } from "react";
  */
 
 const MAP_W = 40;
-// # = island, o = twinkling city light. Padded to MAP_W at render time.
+// Traced from the 8-bit reference map: # = island, E = shaded bevel edge,
+// o = twinkling city light. Padded to MAP_W at render time.
 const PH_MAP: string[] = [
-  "",
-  "",
-  "               #######",
-  "             ###########",
-  "            #############",
-  "           ###############",
-  "           ####o############",
-  "            ###############",
-  "            ########o#####",
-  "             ############",
-  "             ###########",
-  "              ####o#####",
-  "              #########",
-  "               ########",
-  "               #######",
-  "                ######",
-  "                ##### ###",
-  "                 ####  ##",
-  "       ##      ###",
-  "        ##     ####",
-  "         ##    ###        ####",
-  "          ##   ####      ######",
-  "           ##  #######  ###o###",
-  "            ## ####o##########",
-  "             ## #####o########",
-  "              ##  ###o###  ###",
-  "               ##   ###    ##",
-  "                ##",
-  "               ##########",
-  "              ############",
-  "             ##############",
-  "            ################",
-  "           ##################",
-  "          ####o################",
-  "           #################",
-  "            ####o##########o##",
-  "             ###############",
-  "              ########o###",
-  "               #########",
-  "         ###    ######",
-  "          ##      ###",
+  "             #####E",
+  "             ##o##E",
+  "             #####E",
+  "             #####E",
+  "             #####E",
+  "             o####E",
+  "             ####EE",
+  "           E####E",
+  "            ####E",
+  "            ###E",
+  "            ##E#E E",
+  "            EE EE",
+  "              E E",
+  "              EEEE #E   E",
+  "                   E EE E",
+  "             E#E EE   #E",
+  "              EE      EE",
+  "               #E       E",
+  "               EE EE  EE E#E",
+  "            E          E  E#E",
+  "                           #E",
+  "           E       #oE   E EE",
+  "          E       ##E     E  E",
+  "          E       EE #E",
+  "          E          E E   E",
+  "        EE           E",
+  "                   E##E E",
+  "                    EE      #E",
+  "                     E    E ##E",
+  "    EE                      ##E",
+  "                     ##E #####E",
+  "                     #########E",
+  "                   EEEEEE######E",
+  "                  E      ######E",
+  "                  E     ###oEE#E",
+  "                        ###E  E",
+  "                        E###E",
+  "                         EEEE",
+  "                            E",
 ];
 
 const SANTA_SPRITE: string[] = [
@@ -266,12 +265,14 @@ export default function LoadingScreen({
             ctx.fillStyle = tw ? "#ffd166" : "#8a6a1f";
             ctx.fillRect(x, y, cell, cell);
           } else {
-            ctx.fillStyle = "#1e6f50";
+            ctx.fillStyle = ch === "E" ? "#256b3c" : "#3f9e4d";
             ctx.fillRect(x, y, cell, cell);
-            const above = r === 0 ? " " : mapRows[r - 1][c];
-            if (above === " " || above === undefined) {
-              ctx.fillStyle = "#289672";
-              ctx.fillRect(x, y, cell, 1);
+            if (ch !== "E") {
+              const above = r === 0 ? " " : mapRows[r - 1][c];
+              if (above === " " || above === undefined) {
+                ctx.fillStyle = "#63c76f";
+                ctx.fillRect(x, y, cell, 1);
+              }
             }
           }
         }
@@ -280,11 +281,11 @@ export default function LoadingScreen({
       // Island labels sit over open sea, never on the islands.
       ctx.font = `${Math.max(6, cell * 2)}px 'VT323', monospace`;
       ctx.fillStyle = "#7ddf90";
-      ctx.fillText("LUZON", ox + 28 * cell, oy + 7 * cell);
-      ctx.fillText("VISAYAS", ox + 30 * cell, oy + 23 * cell);
-      ctx.fillText("MINDANAO", ox + 30 * cell, oy + 34 * cell);
+      ctx.fillText("LUZON", ox + 20 * cell, oy + 4 * cell);
+      ctx.fillText("VISAYAS", ox + 26 * cell, oy + 13 * cell);
+      ctx.fillText("MINDANAO", ox + 31 * cell, oy + 33 * cell);
       ctx.fillStyle = "#6b7aa8";
-      ctx.fillText("PALAWAN", Math.max(1, ox - 9 * cell), oy + 22 * cell);
+      ctx.fillText("PALAWAN", Math.max(1, ox - 9 * cell), oy + 23 * cell);
 
       // Parol lantern.
       drawParol(ctx, BW - 22, Math.min(26, BH * 0.2), t);
