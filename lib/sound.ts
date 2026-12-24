@@ -51,6 +51,12 @@ export function popClick(): void {
   blip(520, 0, 0.07, "square", 0.04);
 }
 
+/** Distant soft thump for firework bursts. */
+export function thump(): void {
+  blip(110, 0, 0.22, "sine", 0.05);
+  blip(82, 0.03, 0.28, "triangle", 0.045);
+}
+
 /** Little jingle when the tree unlocks / a sealed wish opens. */
 export function fanfareUnlock(): void {
   const seq = [523.25, 523.25, 659.25, 783.99, 659.25, 783.99];

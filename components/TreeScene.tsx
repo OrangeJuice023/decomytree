@@ -9,6 +9,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPixelatedPass } from "three/addons/postprocessing/RenderPixelatedPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { getPatternTexture, getStickerTexture } from "@/lib/three-textures";
+import { thump } from "@/lib/sound";
 import type { Wish } from "@/lib/types";
 
 /* ------------------------------------------------------------------ */
@@ -426,8 +427,25 @@ function Ground() {
       return { pos: [Math.cos(a) * r, -0.12, Math.sin(a) * r] as const, s: 0.5 + rand() * 0.6 };
     });
   }, []);
+  const outer = useMemo(() => {
+    const rand = mulberry32(11);
+    return Array.from({ length: 7 }, (_, i) => {
+      const a = (i / 7) * Math.PI * 2 + rand() * 0.6;
+      const r = 7 + rand() * 5;
+      return { pos: [Math.cos(a) * r, -1.02, Math.sin(a) * r] as const, s: 0.6 + rand() * 0.9 };
+    });
+  }, []);
   return (
     <group>
+      {/* Outer night land the mini pines stand on. */}
+      <mesh position={[0, -1.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[17.7, 40]} />
+        <meshLambertMaterial color="#0e1530" />
+      </mesh>
+      <mesh position={[0, -0.9, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[17, 40]} />
+        <meshLambertMaterial color="#1a2650" />
+      </mesh>
       <mesh position={[0, -0.62, 0]}>
         <cylinderGeometry args={[5.9, 6.2, 0.5, 24]} />
         <meshLambertMaterial color="#1b2845" />
@@ -440,6 +458,12 @@ function Ground() {
         <mesh key={i} position={[m.pos[0], m.pos[1], m.pos[2]]} scale={[m.s, m.s * 0.45, m.s]}>
           <icosahedronGeometry args={[1, 0]} />
           <meshLambertMaterial color="#eef4ff" flatShading />
+        </mesh>
+      ))}
+      {outer.map((m, i) => (
+        <mesh key={`o${i}`} position={[m.pos[0], m.pos[1], m.pos[2]]} scale={[m.s, m.s * 0.45, m.s]}>
+          <icosahedronGeometry args={[1, 0]} />
+          <meshLambertMaterial color="#2a3c6e" flatShading />
         </mesh>
       ))}
     </group>
@@ -541,6 +565,198 @@ function NightSky() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Fireworks: rockets from the outer land, square-pixel bursts        */
+/* ------------------------------------------------------------------ */
+
+const FW_MAX = 420;
+const FW_RGB: [number, number, number][] = ["#ffd166", "#e63946", "#7ddf90", "#4cc9f0", "#f72585", "#eef4ff"].map(
+  (c) => {
+    const t = new THREE.Color(c);
+    return [t.r, t.g, t.b];
+  },
+);
+
+interface FWParticle {
+  alive: boolean;
+  rocket: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+  r: number;
+  g: number;
+  b: number;
+}
+
+function Fireworks() {
+  const ref = useRef<THREE.Points>(null);
+  const store = useMemo(() => {
+    const positions = new Float32Array(FW_MAX * 3).fill(-999);
+    const colors = new Float32Array(FW_MAX * 3);
+    const parts: FWParticle[] = Array.from({ length: FW_MAX }, () => ({
+      alive: false,
+      rocket: false,
+      x: 0,
+      y: -999,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 0,
+      maxLife: 1,
+      r: 1,
+      g: 1,
+      b: 1,
+    }));
+    return { positions, colors, parts, timer: 2, cursor: 0 };
+  }, []);
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
+    const { positions, colors, parts } = store;
+
+    const spawn = (init: Partial<FWParticle> & { x: number; y: number; z: number }): void => {
+      for (let n = 0; n < FW_MAX; n++) {
+        store.cursor = (store.cursor + 1) % FW_MAX;
+        const p = parts[store.cursor];
+        if (!p.alive) {
+          Object.assign(
+            p,
+            { alive: true, rocket: false, vx: 0, vy: 0, vz: 0, life: 1, maxLife: 1, r: 1, g: 1, b: 1 },
+            init,
+          );
+          return;
+        }
+      }
+    };
+
+    const explode = (x: number, y: number, z: number): void => {
+      const colA = FW_RGB[Math.floor(Math.random() * FW_RGB.length)];
+      const colB = FW_RGB[Math.floor(Math.random() * FW_RGB.length)];
+      const count = 50 + Math.floor(Math.random() * 25);
+      for (let i = 0; i < count; i++) {
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        const sp = 2.5 + Math.random() * 2.8;
+        const col = Math.random() < 0.7 ? colA : colB;
+        const life = 1.1 + Math.random() * 0.8;
+        spawn({
+          x,
+          y,
+          z,
+          vx: Math.sin(ph) * Math.cos(th) * sp,
+          vy: Math.cos(ph) * sp * 0.9 + 0.8,
+          vz: Math.sin(ph) * Math.sin(th) * sp,
+          life,
+          maxLife: life,
+          r: col[0],
+          g: col[1],
+          b: col[2],
+        });
+      }
+      thump();
+    };
+
+    store.timer -= dt;
+    if (store.timer <= 0) {
+      store.timer = 3.5 + Math.random() * 4.5;
+      const a = Math.random() * Math.PI * 2;
+      const r = 7 + Math.random() * 3.5;
+      const life = 1.1 + Math.random() * 0.3;
+      spawn({
+        rocket: true,
+        x: Math.cos(a) * r,
+        y: -0.5,
+        z: Math.sin(a) * r,
+        vx: -Math.cos(a) * 0.5,
+        vy: 6.5 + Math.random() * 2,
+        vz: -Math.sin(a) * 0.5,
+        life,
+        maxLife: life,
+        r: 1,
+        g: 0.85,
+        b: 0.5,
+      });
+    }
+
+    for (let i = 0; i < FW_MAX; i++) {
+      const p = parts[i];
+      if (!p.alive) continue;
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.alive = false;
+        if (p.rocket) explode(p.x, p.y, p.z);
+        positions[i * 3 + 1] = -999;
+        continue;
+      }
+      if (p.rocket) {
+        p.vy -= 1.1 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        if (Math.random() < 0.7) {
+          spawn({
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: -0.5 - Math.random(),
+            vz: (Math.random() - 0.5) * 0.6,
+            life: 0.4,
+            maxLife: 0.4,
+            r: 1,
+            g: 0.8,
+            b: 0.45,
+          });
+        }
+      } else {
+        p.vy -= 3.2 * dt;
+        p.vx *= 1 - 0.5 * dt;
+        p.vy *= 1 - 0.2 * dt;
+        p.vz *= 1 - 0.5 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+      }
+      const f = Math.min(1, p.life / (p.maxLife * 0.6));
+      positions[i * 3] = p.x;
+      positions[i * 3 + 1] = p.y;
+      positions[i * 3 + 2] = p.z;
+      colors[i * 3] = p.r * f;
+      colors[i * 3 + 1] = p.g * f;
+      colors[i * 3 + 2] = p.b * f;
+    }
+
+    const pts = ref.current;
+    if (pts) {
+      (pts.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+      (pts.geometry.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
+    }
+  });
+
+  return (
+    <points ref={ref} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[store.positions, 3]} />
+        <bufferAttribute attach="attributes-color" args={[store.colors, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        size={0.17}
+        vertexColors
+        sizeAttenuation
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Scene root                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -580,9 +796,14 @@ export default function TreeScene({
 
         <NightSky />
         <Ground />
-        <MiniPine position={[-7.5, -0.4, -6]} scale={1.4} />
-        <MiniPine position={[8, -0.4, -5]} scale={1.1} />
-        <MiniPine position={[6.5, -0.4, -8.5]} scale={1.7} />
+        <MiniPine position={[-7.5, -0.9, -6]} scale={1.4} />
+        <MiniPine position={[8, -0.9, -5]} scale={1.1} />
+        <MiniPine position={[6.5, -0.9, -8.5]} scale={1.7} />
+        <MiniPine position={[-9.5, -0.9, 2.5]} scale={1.2} />
+        <MiniPine position={[9.5, -0.9, 4.5]} scale={1.5} />
+        <MiniPine position={[-1.5, -0.9, -11]} scale={1.3} />
+        <MiniPine position={[-4.5, -0.9, 10.5]} scale={1.0} />
+        <MiniPine position={[5.5, -0.9, 10]} scale={1.25} />
         <VoxelTree />
         <LightString />
         <StarTopper glow={glowLevel} onTap={onStarTap} />
@@ -596,6 +817,7 @@ export default function TreeScene({
         )}
 
         <Snowfall />
+        <Fireworks />
         <Controls spinSpeed={spinSpeed} />
         <PixelPass size={pixelSize} />
       </Canvas>
