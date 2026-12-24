@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Billboard, OrbitControls } from "@react-three/drei";
+import { Billboard, Html, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPixelatedPass } from "three/addons/postprocessing/RenderPixelatedPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { getNameLabel, getPatternTexture, getStickerTexture } from "@/lib/three-textures";
+import { getPatternTexture, getStickerTexture } from "@/lib/three-textures";
 import { thump } from "@/lib/sound";
 import type { Wish } from "@/lib/types";
 
@@ -290,28 +290,7 @@ function selectCursor(on: boolean): void {
   document.body.style.cursor = on ? "pointer" : "auto";
 }
 
-function useFontsReady(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let on = true;
-    const done = () => {
-      if (on) setReady(true);
-    };
-    if (typeof document !== "undefined" && document.fonts) {
-      document.fonts.ready.then(done).catch(() => undefined);
-      const id = setTimeout(done, 2500);
-      return () => {
-        on = false;
-        clearTimeout(id);
-      };
-    }
-    done();
-    return undefined;
-  }, []);
-  return ready;
-}
-
-/** Floating sender name above a wish. Hidden wishes get no tag at all. */
+/** Floating sender name above a wish: crisp DOM text, never pixelated. Hidden wishes get no tag. */
 function NameTag({
   name,
   position,
@@ -321,22 +300,20 @@ function NameTag({
   position: [number, number, number];
   onOpen: () => void;
 }) {
-  const fontsReady = useFontsReady();
-  const label = useMemo(() => (fontsReady ? getNameLabel(name) : null), [fontsReady, name]);
-  if (!label) return null;
-  const h = 0.36;
   return (
-    <Billboard position={position}>
-      <mesh
+    <Html position={position} center zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
+      <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           onOpen();
         }}
+        className="font-body max-w-[160px] truncate whitespace-nowrap border-2 border-gold bg-night/90 px-2 py-0.5 text-xl leading-none text-snow"
+        style={{ pointerEvents: "auto", cursor: "pointer" }}
       >
-        <planeGeometry args={[Math.min(h * label.aspect, 2.4), h]} />
-        <meshBasicMaterial map={label.texture} transparent toneMapped={false} />
-      </mesh>
-    </Billboard>
+        {name}
+      </button>
+    </Html>
   );
 }
 
@@ -381,7 +358,7 @@ function Ornament({ wish, onSelect }: { wish: Wish; onSelect: (w: Wish) => void 
         <cylinderGeometry args={[0.07, 0.09, 0.1, 6]} />
         <meshLambertMaterial color="#ffd166" />
       </mesh>
-      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 0.74, 0]} onOpen={() => onSelect(wish)} />}
+      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 0.66, 0]} onOpen={() => onSelect(wish)} />}
       {sticker && (
         <Billboard position={[0.34, -0.08, 0]}>
           <mesh position={[0, 0, -0.006]}>
@@ -455,7 +432,7 @@ function Gift({ wish, onSelect }: { wish: Wish; onSelect: (w: Wish) => void }) {
         <boxGeometry args={[0.22, 0.1, 0.13]} />
         <meshLambertMaterial color={wish.secondaryColor} />
       </mesh>
-      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 1.22, 0]} onOpen={() => onSelect(wish)} />}
+      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 1.1, 0]} onOpen={() => onSelect(wish)} />}
       {sticker && (
         <mesh position={[0, 0.3, 0.335]} onClick={open}>
           <planeGeometry args={[0.26, 0.26]} />

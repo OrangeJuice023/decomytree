@@ -79,59 +79,6 @@ export function getPatternTexture(
   return tex;
 }
 
-const labelCache = new Map<string, { texture: THREE.CanvasTexture; aspect: number }>();
-
-/** Floating pixel name tag (VT323 on a dark gold-trimmed pill). Cached per unique name. */
-export function getNameLabel(name: string): { texture: THREE.CanvasTexture; aspect: number } {
-  const hit = labelCache.get(name);
-  if (hit) return hit;
-  const meas = document.createElement("canvas").getContext("2d");
-  if (!meas) throw new Error("Canvas 2D is not supported.");
-  // Big canvas type: tiny textures turn to mush under the pixelation pass.
-  meas.font = '36px "VT323", "Courier New", monospace';
-  let px = 36;
-  let label = name.trim() || "★";
-  if (meas.measureText(label).width > 360) {
-    px = 28;
-    meas.font = '28px "VT323", "Courier New", monospace';
-    while (label.length > 5 && meas.measureText(label).width > 360) label = label.slice(0, -1);
-    label = `${label.trimEnd()}…`;
-  }
-  const tw = Math.ceil(meas.measureText(label).width);
-  const W = tw + 30;
-  const H = 52;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d");
-  if (!g) throw new Error("Canvas 2D is not supported.");
-  g.fillStyle = "rgba(6,9,19,0.88)";
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = "#ffd166";
-  g.fillRect(0, 0, W, 3);
-  g.fillRect(0, H - 3, W, 3);
-  g.fillRect(0, 0, 3, H);
-  g.fillRect(W - 3, 0, 3, H);
-  g.font = `${px}px "VT323", "Courier New", monospace`;
-  g.fillStyle = "#eef4ff";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(label, W / 2 - 1, H / 2 + 2);
-  g.fillText(label, W / 2 + 1, H / 2 + 2);
-  const texture = new THREE.CanvasTexture(c);
-  crisp(texture);
-  const out = { texture, aspect: W / H };
-  if (labelCache.size > 240) {
-    const first = labelCache.keys().next();
-    if (!first.done) {
-      labelCache.get(first.value)?.texture.dispose();
-      labelCache.delete(first.value);
-    }
-  }
-  labelCache.set(name, out);
-  return out;
-}
-
 const stickerCache = new Map<string, THREE.Texture>();
 
 /** Nearest-filter texture for a 48x48 sticker data URL (cached per unique upload). */

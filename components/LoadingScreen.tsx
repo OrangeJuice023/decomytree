@@ -84,6 +84,20 @@ const LABELS = [
   { text: "PALAWAN", dcol: -9, row: 23, color: "#6b7aa8" },
 ];
 
+// Map fit: as large as possible while guaranteeing the whole archipelago
+// stays on screen (cell drops to 1 only on super-wide displays).
+function mapLayout(BW: number, BH: number): { cell: number; ox: number; oy: number } {
+  const cell = Math.max(
+    1,
+    Math.min(Math.floor((BW * 0.9) / MAP_W), Math.floor((BH * 0.66) / PH_MAP.length), 5),
+  );
+  return {
+    cell,
+    ox: Math.floor((BW - MAP_W * cell) / 2),
+    oy: Math.max(2, Math.floor(BH * 0.07)),
+  };
+}
+
 interface Spark {
   x: number;
   y: number;
@@ -212,17 +226,8 @@ export default function LoadingScreen({
       BH = Math.round((BW * h) / Math.max(1, w));
       buf.width = BW;
       buf.height = BH;
-      const cell = Math.max(
-        1,
-        Math.min(Math.floor((BW * 0.86) / MAP_W), Math.floor((BH * 0.58) / PH_MAP.length), 5),
-      );
-      setLayout({
-        bw: BW,
-        bh: BH,
-        ox: Math.floor((BW - MAP_W * cell) / 2),
-        oy: Math.max(2, Math.floor(BH * 0.1)),
-        cell,
-      });
+      const { cell, ox, oy } = mapLayout(BW, BH);
+      setLayout({ bw: BW, bh: BH, ox, oy, cell });
     };
     resize();
     window.addEventListener("resize", resize);
@@ -265,16 +270,8 @@ export default function LoadingScreen({
       ctx.fillStyle = "#0b1026";
       ctx.fillRect(moonX + Math.round(moon * 0.35), moonY - 2, moon, moon);
 
-      // Archipelago: guaranteed to fit (cell shrinks to 1 on super-wide screens),
-      // anchored near the top so the progress UI owns the bottom.
-      const cell = Math.max(
-        1,
-        Math.min(Math.floor((BW * 0.86) / MAP_W), Math.floor((BH * 0.58) / mapH), 5),
-      );
-      const mapWpx = MAP_W * cell;
-      const mapHpx = mapH * cell;
-      const ox = Math.floor((BW - mapWpx) / 2);
-      const oy = Math.max(2, Math.floor(BH * 0.1));
+      // Archipelago: guaranteed to fit, anchored near the top.
+      const { cell, ox, oy } = mapLayout(BW, BH);
       for (let r = 0; r < mapH; r++) {
         for (let c = 0; c < MAP_W; c++) {
           const ch = mapRows[r][c];
