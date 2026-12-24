@@ -87,18 +87,19 @@ export function getNameLabel(name: string): { texture: THREE.CanvasTexture; aspe
   if (hit) return hit;
   const meas = document.createElement("canvas").getContext("2d");
   if (!meas) throw new Error("Canvas 2D is not supported.");
-  meas.font = '20px "VT323", "Courier New", monospace';
-  let px = 20;
+  // Big canvas type: tiny textures turn to mush under the pixelation pass.
+  meas.font = '36px "VT323", "Courier New", monospace';
+  let px = 36;
   let label = name.trim() || "★";
-  if (meas.measureText(label).width > 200) {
-    px = 15;
-    meas.font = '15px "VT323", "Courier New", monospace';
-    while (label.length > 5 && meas.measureText(label).width > 200) label = label.slice(0, -1);
+  if (meas.measureText(label).width > 360) {
+    px = 28;
+    meas.font = '28px "VT323", "Courier New", monospace';
+    while (label.length > 5 && meas.measureText(label).width > 360) label = label.slice(0, -1);
     label = `${label.trimEnd()}…`;
   }
   const tw = Math.ceil(meas.measureText(label).width);
-  const W = tw + 18;
-  const H = 30;
+  const W = tw + 30;
+  const H = 52;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -107,15 +108,16 @@ export function getNameLabel(name: string): { texture: THREE.CanvasTexture; aspe
   g.fillStyle = "rgba(6,9,19,0.88)";
   g.fillRect(0, 0, W, H);
   g.fillStyle = "#ffd166";
-  g.fillRect(0, 0, W, 2);
-  g.fillRect(0, H - 2, W, 2);
-  g.fillRect(0, 0, 2, H);
-  g.fillRect(W - 2, 0, 2, H);
+  g.fillRect(0, 0, W, 3);
+  g.fillRect(0, H - 3, W, 3);
+  g.fillRect(0, 0, 3, H);
+  g.fillRect(W - 3, 0, 3, H);
   g.font = `${px}px "VT323", "Courier New", monospace`;
   g.fillStyle = "#eef4ff";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText(label, W / 2, H / 2 + 1);
+  g.fillText(label, W / 2 - 1, H / 2 + 2);
+  g.fillText(label, W / 2 + 1, H / 2 + 2);
   const texture = new THREE.CanvasTexture(c);
   crisp(texture);
   const out = { texture, aspect: W / H };

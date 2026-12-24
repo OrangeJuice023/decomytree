@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Splash scene: Santa's sleigh loops over a pixel Philippines archipelago.
@@ -74,6 +74,15 @@ const SANTA_PALETTE: Record<string, string> = {
   W: "#eef4ff",
   R: "#e63946",
 };
+
+// Island labels as DOM overlays (razor sharp). dcol = map cells east of the
+// map's left edge (negative = west over open sea), row = map cells from top.
+const LABELS = [
+  { text: "LUZON", dcol: 20, row: 4, color: "#7ddf90" },
+  { text: "VISAYAS", dcol: 26, row: 13, color: "#7ddf90" },
+  { text: "MINDANAO", dcol: 31, row: 33, color: "#7ddf90" },
+  { text: "PALAWAN", dcol: -9, row: 23, color: "#6b7aa8" },
+];
 
 interface Spark {
   x: number;
@@ -159,6 +168,7 @@ export default function LoadingScreen({
   onRetry: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [layout, setLayout] = useState({ bw: 200, bh: 320, ox: 0, oy: 0, cell: 3 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -202,6 +212,17 @@ export default function LoadingScreen({
       BH = Math.round((BW * h) / Math.max(1, w));
       buf.width = BW;
       buf.height = BH;
+      const cell = Math.max(
+        1,
+        Math.min(Math.floor((BW * 0.86) / MAP_W), Math.floor((BH * 0.58) / PH_MAP.length), 5),
+      );
+      setLayout({
+        bw: BW,
+        bh: BH,
+        ox: Math.floor((BW - MAP_W * cell) / 2),
+        oy: Math.max(2, Math.floor(BH * 0.1)),
+        cell,
+      });
     };
     resize();
     window.addEventListener("resize", resize);
@@ -278,14 +299,6 @@ export default function LoadingScreen({
         }
       }
 
-      // Island labels sit over open sea, never on the islands.
-      ctx.font = `${Math.max(6, cell * 2)}px 'VT323', monospace`;
-      ctx.fillStyle = "#7ddf90";
-      ctx.fillText("LUZON", ox + 20 * cell, oy + 4 * cell);
-      ctx.fillText("VISAYAS", ox + 26 * cell, oy + 13 * cell);
-      ctx.fillText("MINDANAO", ox + 31 * cell, oy + 33 * cell);
-      ctx.fillStyle = "#6b7aa8";
-      ctx.fillText("PALAWAN", Math.max(1, ox - 9 * cell), oy + 23 * cell);
 
       // Parol lantern.
       drawParol(ctx, BW - 22, Math.min(26, BH * 0.2), t);
@@ -363,6 +376,21 @@ export default function LoadingScreen({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-night">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden />
+      {LABELS.map((l) => (
+        <span
+          key={l.text}
+          aria-hidden
+          className="font-pixel pointer-events-none absolute -translate-y-1/2 text-[8px] sm:text-[10px]"
+          style={{
+            left: `${Math.max(0.5, ((layout.ox + l.dcol * layout.cell) / layout.bw) * 100)}%`,
+            top: `${((layout.oy + l.row * layout.cell) / layout.bh) * 100}%`,
+            color: l.color,
+            textShadow: "2px 2px 0 #060913",
+          }}
+        >
+          {l.text}
+        </span>
+      ))}
       <div className="relative flex flex-1 flex-col items-center justify-end gap-4 px-6 pb-10 text-center landscape:gap-2 landscape:pb-4">
         <p className="font-pixel text-[10px] tracking-widest text-gold landscape:hidden">★ ★ ★</p>
         <h1 className="font-pixel text-lg leading-relaxed text-snow sm:text-2xl landscape:text-sm">

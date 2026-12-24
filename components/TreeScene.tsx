@@ -324,7 +324,7 @@ function NameTag({
   const fontsReady = useFontsReady();
   const label = useMemo(() => (fontsReady ? getNameLabel(name) : null), [fontsReady, name]);
   if (!label) return null;
-  const h = 0.24;
+  const h = 0.36;
   return (
     <Billboard position={position}>
       <mesh
@@ -333,7 +333,7 @@ function NameTag({
           onOpen();
         }}
       >
-        <planeGeometry args={[Math.min(h * label.aspect, 1.6), h]} />
+        <planeGeometry args={[Math.min(h * label.aspect, 2.4), h]} />
         <meshBasicMaterial map={label.texture} transparent toneMapped={false} />
       </mesh>
     </Billboard>
@@ -381,7 +381,7 @@ function Ornament({ wish, onSelect }: { wish: Wish; onSelect: (w: Wish) => void 
         <cylinderGeometry args={[0.07, 0.09, 0.1, 6]} />
         <meshLambertMaterial color="#ffd166" />
       </mesh>
-      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 0.62, 0]} onOpen={() => onSelect(wish)} />}
+      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 0.74, 0]} onOpen={() => onSelect(wish)} />}
       {sticker && (
         <Billboard position={[0.34, -0.08, 0]}>
           <mesh position={[0, 0, -0.006]}>
@@ -455,7 +455,7 @@ function Gift({ wish, onSelect }: { wish: Wish; onSelect: (w: Wish) => void }) {
         <boxGeometry args={[0.22, 0.1, 0.13]} />
         <meshLambertMaterial color={wish.secondaryColor} />
       </mesh>
-      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 1.05, 0]} onOpen={() => onSelect(wish)} />}
+      {!wish.hidden && <NameTag name={wish.senderName} position={[0, 1.22, 0]} onOpen={() => onSelect(wish)} />}
       {sticker && (
         <mesh position={[0, 0.3, 0.335]} onClick={open}>
           <planeGeometry args={[0.26, 0.26]} />
